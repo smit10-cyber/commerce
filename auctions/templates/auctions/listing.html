@@ -1,0 +1,79 @@
+{% extends "auctions/layout.html" %}
+
+{% block body %}
+    <h2>Listing: {{ listing.title }}</h2>
+
+    {% if user.is_authenticated %}
+        <form action="{% url 'watchlist' listing.id %}" method="post">
+            {% csrf_token %}
+            {% if listing in user.watchlist.all %}
+                <button class="btn btn-secondary" type="submit">Remove from Watchlist</button>
+            {% else %}
+                <button class="btn btn-primary" type="submit">Add to Watchlist</button>
+            {% endif %}
+        </form>
+    {% endif %}
+
+    {% if listing.image_url %}
+        <img src="{{ listing.image_url }}" alt="{{ listing.title }}" style="max-width: 400px;">
+    {% endif %}
+
+    <p>{{ listing.description }}</p>
+    <h3>${{ listing.current_price }}</h3>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-danger">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    {% if listing.active %}
+        <p>{{ listing.bids.count }} bid(s) so far.</p>
+
+        {% if user.is_authenticated %}
+            <form action="{% url 'bid' listing.id %}" method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <input class="form-control" type="number" step="0.01" name="bid_amount" placeholder="Bid" required>
+                </div>
+                <button class="btn btn-primary" type="submit">Place Bid</button>
+            </form>
+        {% endif %}
+
+        {% if user.is_authenticated and user == listing.owner %}
+            <form action="{% url 'close' listing.id %}" method="post">
+                {% csrf_token %}
+                <button class="btn btn-danger" type="submit">Close Auction</button>
+            </form>
+        {% endif %}
+    {% else %}
+        <p><strong>This auction has closed.</strong></p>
+        {% if listing.bids.exists and user == listing.bids.last.bidder %}
+            <p><strong>Congratulations, you won this auction!</strong></p>
+        {% endif %}
+    {% endif %}
+
+    <h4>Details</h4>
+    <ul>
+        <li>Listed by: {{ listing.owner.username }}</li>
+        <li>Category: {% if listing.category %}{{ listing.category }}{% else %}No Category Listed{% endif %}</li>
+    </ul>
+
+    <hr>
+    <h4>Comments</h4>
+    {% for comment in listing.comments.all %}
+        <p><strong>{{ comment.commenter.username }}:</strong> {{ comment.text }}</p>
+    {% empty %}
+        <p>No comments yet.</p>
+    {% endfor %}
+
+    {% if user.is_authenticated %}
+        <form action="{% url 'comment' listing.id %}" method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+                <textarea class="form-control" name="text" placeholder="Add a comment" required></textarea>
+            </div>
+            <button class="btn btn-primary" type="submit">Comment</button>
+        </form>
+    {% endif %}
+{% endblock %}
